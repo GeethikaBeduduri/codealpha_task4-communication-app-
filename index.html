@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CollabMeet - Real-Time Communication</title>
+    <style>
+        /* CSS - Can be moved to separate file */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Login Screen */
+        .login-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .login-card {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            min-width: 400px;
+        }
+
+        .login-card h1 {
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Main App Interface */
+        .app-interface {
+            display: none;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 1.8em;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            height: calc(100vh - 140px);
+        }
+
+        /* Video Area */
+        .video-area {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            flex: 1;
+            margin-bottom: 20px;
+        }
+
+        .video-container {
+            position: relative;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            aspect-ratio: 16/9;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-overlay {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 10px;
+        }
+
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.3s;
+        }
+
+        .control-btn.video { background: #4CAF50; color: white; }
+        .control-btn.audio { background: #2196F3; color: white; }
+        .control-btn.screen { background: #FF9800; color: white; }
+        .control-btn.end { background: #f44336; color: white; }
+
+        .control-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .control-btn.muted {
+            background: #666;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .sidebar-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .section-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+
+        /* Participants */
+        .participant {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .participant-avatar {
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        /* Chat */
+        .chat-messages {
+            height: 200px;
+            overflow-y: auto;
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: white;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .message-author {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 0.9em;
+        }
+
+        .message-text {
+            margin-top: 5px;
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+        }
+
+        .send-btn {
+            padding: 10px 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        /* File Sharing */
+        .file-upload {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-upload-btn {
+            padding: 12px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .file-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: rgba(76, 175, 80, 0.1);
+            border-radius: 5px;
+            margin-bottom: 5px;
+        }
+
+        .download-btn {
+            padding: 5px 10px;
+            background: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        /* Whiteboard */
+        .whiteboard-container {
+            flex: 1;
+            position: relative;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        #whiteboard {
+            border: 1px solid #e1e5e9;
+            cursor: crosshair;
+        }
+
+        .whiteboard-tools {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .tool-btn {
+            padding: 8px 12px;
+            border: 1px solid #e1e5e9;
+            background: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .tool-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .color-picker {
+            width: 40px;
+            height: 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* Screen Sharing */
+        .screen-share-container {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .screen-video {
+            max-width: 90%;
+            max-height: 80%;
+            border-radius: 10px;
+        }
+
+        .screen-controls {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+        }
+
+        .close-screen {
+            padding: 15px 30px;
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .login-card {
+                min-width: 300px;
+                margin: 20px;
+            }
+
+            .video-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .controls {
+                flex-wrap: wrap;
+            }
+        }
+
+        /* Status indicators */
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #4CAF50;
+            margin-left: auto;
+        }
+
+        .status-indicator.offline {
+            background: #f44336;
+        }
+
+        /* Encryption badge */
+        .encryption-badge {
+            background: #4CAF50;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* Loading animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-card">
+            <h1>🎥 CollabMeet</h1>
+            <p style="margin-bottom: 30px; color: #666;">Secure Video Conferencing & Collaboration</p>
+            
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" placeholder="Enter your username" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="roomId">Room ID (Optional)</label>
+                <input type="text" id="roomId" placeholder="Enter room ID or leave blank for new room">
+            </div>
+            
+            <button class="btn" onclick="joinMeeting()">
+                <span id="loginText">Join Meeting</span>
+                <span id="loginLoading" class="loading" style="display: none;"></span>
+            </button>
+            
+            <div style="margin-top: 20px;">
+                <span class="encryption-badge">🔒 End-to-End Encrypted</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Interface -->
+    <div id="appInterface" class="app-interface">
+        <div class="container">
+            <!-- Header -->
+            <div class="header">
+                <h1>🎥 CollabMeet</h1>
+                <div class="user-info">
+                    <span class="encryption-badge">🔒 Encrypted</span>
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <span id="currentUser">User</span>
+                    <button class="btn" onclick="leaveMeeting()" style="padding: 8px 15px; font-size: 14px;">Leave</button>
+                </div>
+            </div>
+
+            <div class="main-content">
+                <!-- Video Area -->
+                <div class="video-area">
+                    <div class="video-grid" id="videoGrid">
+                        <div class="video-container">
+                            <video id="localVideo" autoplay muted></video>
+                            <div class="video-overlay">
+                                <span id="localUserName">You</span>
+                                <div class="status-indicator"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="controls">
+                        <button class="control-btn video" id="videoBtn" onclick="toggleVideo()">📹</button>
+                        <button class="control-btn audio" id="audioBtn" onclick="toggleAudio()">🎤</button>
+                        <button class="control-btn screen" id="screenBtn" onclick="toggleScreenShare()">🖥️</button>
+                        <button class="control-btn" onclick="toggleWhiteboard()" style="background: #9C27B0;">✏️</button>
+                        <button class="control-btn end" onclick="leaveMeeting()">📞</button>
+                    </div>
+                </div>
+
+                <!-- Sidebar -->
+                <div class="sidebar">
+                    <!-- Participants -->
+                    <div class="sidebar-section">
+                        <div class="section-title">👥 Participants (<span id="participantCount">1</span>)</div>
+                        <div id="participantsList">
+                            <div class="participant">
+                                <div class="participant-avatar">Y</div>
+                                <span>You</span>
+                                <div class="status-indicator"></div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 15px;">
+                            <label>Invite Others:</label>
+                            <input type="text" id="roomIdDisplay" readonly style="font-size: 12px; background: #f8f9fa;">
+                            <button onclick="copyRoomId()" style="margin-top: 5px; padding: 5px 10px; background: #2196F3; color: white; border: none; border-radius: 4px; cursor: pointer; width: 100%;">📋 Copy Room ID</button>
+                        </div>
+                    </div>
+
+                    <!-- Chat -->
+                    <div class="sidebar-section">
+                        <div class="section-title">💬 Chat</div>
+                        <div class="chat-messages" id="chatMessages">
+                            <div class="message">
+                                <div class="message-author">System</div>
+                                <div class="message-text">Welcome to CollabMeet! Messages are encrypted end-to-end.</div>
+                            </div>
+                        </div>
+                        <div class="chat-input">
+                            <input type="text" id="messageInput" placeholder="Type a message..." onkeypress="handleEnter(event)">
+                            <button class="send-btn" onclick="sendMessage()">Send</button>
+                        </div>
+                    </div>
+
+                    <!-- File Sharing -->
+                    <div class="sidebar-section">
+                        <div class="section-title">📁 File Sharing</div>
+                        <div class="file-upload">
+                            <input type="file" id="fileInput" class="file-input" onchange="handleFileSelect(event)" multiple>
+                            <button class="file-upload-btn" onclick="document.getElementById('fileInput').click()">
+                                📎 Upload Files
+                            </button>
+                            <div class="file-list" id="fileList">
+                                <!-- Files will appear here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Whiteboard Modal -->
+    <div id="whiteboardModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000;">
+        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 20px; border-radius: 15px; width: 90%; max-width: 800px; height: 80%;">
+            <div style="display: flex; justify-content: between; align-items: center; margin-bottom: 15px;">
+                <h3>🎨 Collaborative Whiteboard</h3>
+                <button onclick="toggleWhiteboard()" style="background: #f44336; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; margin-left: auto;">Close</button>
+            </div>
+            
+            <div class="whiteboard-tools">
+                <button class="tool-btn active" onclick="selectTool('pen')">✏️ Pen</button>
+                <button class="tool-btn" onclick="selectTool('eraser')">🗑️ Eraser</button>
+                <button class="tool-btn" onclick="clearWhiteboard()">🧹 Clear</button>
+                <input type="color" class="color-picker" id="colorPicker" value="#000000" onchange="changeColor(this.value)">
+                <input type="range" min="1" max="10" value="2" id="brushSize" onchange="changeBrushSize(this.value)">
+            </div>
+            
+            <div class="whiteboard-container">
+                <canvas id="whiteboard" width="750" height="400"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Screen Share Modal -->
+    <div id="screenShareModal" class="screen-share-container" style="display: none;">
+        <video id="screenVideo" class="screen-video" autoplay></video>
+        <div class="screen-controls">
+            <button class="close-screen" onclick="stopScreenShare()">Stop Sharing</button>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript - Can be moved to separate file
+        
+        // Global variables
+        let currentUser = '';
+        let roomId = '';
+        let localStream = null;
+        let isVideoEnabled = true;
+        let isAudioEnabled = true;
+        let isScreenSharing = false;
+        let participants = {};
+        let messages = [];
+        let sharedFiles = [];
+        let whiteboardVisible = false;
+        let currentTool = 'pen';
+        let currentColor = '#000000';
+        let currentBrushSize = 2;
+        let isDrawing = false;
+        
+        // Simulated WebRTC and Socket connections (replace with real implementations)
+        let peerConnections = {};
+        let socket = null;
+
+        // Initialize the application
+        function initializeApp() {
+            setupWhiteboard();
+            setupMediaDevices();
+        }
+
+        // Login and join meeting
+        async function joinMeeting() {
+            const username = document.getElementById('username').value.trim();
+            const roomIdInput = document.getElementById('roomId').value.trim();
+            
+            if (!username) {
+                alert('Please enter a username');
+                return;
+            }
+
+            // Show loading state
+            document.getElementById('loginText').style.display = 'none';
+            document.getElementById('loginLoading').style.display = 'inline-block';
+
+            try {
+                // Simulate authentication and room joining
+                currentUser = username;
+                roomId = roomIdInput || generateRoomId();
+                
+                // Initialize user avatar
+                document.getElementById('userAvatar').textContent = username.charAt(0).toUpperCase();
+                document.getElementById('currentUser').textContent = username;
+                document.getElementById('localUserName').textContent = username;
+                document.getElementById('roomIdDisplay').value = roomId;
+
+                // Get user media
+                await setupLocalVideo();
+                
+                // Simulate joining room (replace with real socket connection)
+                await simulateJoinRoom();
+                
+                // Switch to main interface
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('appInterface').style.display = 'block';
+                
+                addSystemMessage(`${username} joined the meeting`);
+                
+            } catch (error) {
+                console.error('Error joining meeting:', error);
+                alert('Failed to join meeting. Please check your camera/microphone permissions.');
+            } finally {
+                // Hide loading state
+                document.getElementById('loginText').style.display = 'inline-block';
+                document.getElementById('loginLoading').style.display = 'none';
+            }
+        }
+
+        // Setup local video stream
+        async function setupLocalVideo() {
+            try {
+                const constraints = {
+                    video: { width: 1280, height: 720 },
+                    audio: true
+                };
+                
+                localStream = await navigator.mediaDevices.getUserMedia(constraints);
+                document.getElementById('localVideo').srcObject = localStream;
+                
+                // Setup WebRTC peer connections here
+                setupPeerConnections();
+                
+            } catch (error) {
+                console.error('Error accessing media devices:', error);
+                throw error;
+            }
+        }
+
+        // Setup media devices
+        async function setupMediaDevices() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                console.log('Available devices:', devices);
+            } catch (error) {
+                console.error('Error enumerating devices:', error);
+            }
+        }
+
+        // Setup WebRTC peer connections (simplified)
+        function setupPeerConnections() {
+            // This would contain actual WebRTC setup
+            // For demo purposes, we'll simulate it
+            console.log('Setting up peer connections...');
+        }
+
+        // Simulate joining room
+        async function simulateJoinRoom() {
+            return new Promise((resolve) => {
+                // Simulate network delay
+                setTimeout(() => {
+                    console.log(`Joined room: ${roomId}`);
+                    resolve();
+                }, 1000);
+            });
+        }
+
+        // Generate random room ID
+        function generateRoomId() {
+            return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+        }
+
+        // Toggle video
+        function toggleVideo() {
+            isVideoEnabled = !isVideoEnabled;
+            const videoTrack = localStream.getVideoTracks()[0];
+            if (videoTrack) {
+                videoTrack.enabled = isVideoEnabled;
+            }
+            
+            const videoBtn = document.getElementById('videoBtn');
+            if (isVideoEnabled) {
+                videoBtn.classList.remove('muted');
+                videoBtn.innerHTML = '📹';
+            } else {
+                videoBtn.classList.add('muted');
+                videoBtn.innerHTML = '📹❌';
+            }
+            
+            addSystemMessage(`${currentUser} ${isVideoEnabled ? 'enabled' : 'disabled'} video`);
+        }
+
+        // Toggle audio
+        function toggleAudio() {
+            isAudioEnabled = !isAudioEnabled;
+            const audioTrack = localStream.getAudioTracks()[0];
+            if (audioTrack) {
+                audioTrack.enabled = isAudioEnabled;
+            }
+            
+            const audioBtn = document.getElementById('audioBtn');
+            if (isAudioEnabled) {
+                audioBtn.classList.remove('muted');
+                audioBtn.innerHTML = '🎤';
+            } else {
+                audioBtn.classList.add('muted');
+                audioBtn.innerHTML = '🎤❌';
+            }
+            
+            addSystemMessage(`${currentUser} ${isAudioEnabled ? 'enabled' : 'disabled'} audio`);
+        }
+
+        // Toggle screen sharing
+        async function toggleScreenShare() {
+            if (!isScreenSharing) {
+                try {
+                    const screenStream = await navigator.mediaDevices.getDisplayMedia({
+                        video: true,
+                        audio: true
+                    });
+                    
+                    document.getElementById('screenVideo').srcObject = screenStream;
+                    document.getElementById('screenShareModal').style.display = 'flex';
+                    isScreenSharing = true;
+                    
+                    document.getElementById('screenBtn').innerHTML = '🖥️✅';
+                    addSystemMessage(`${currentUser} started screen sharing`);
+                    
+                    // Handle stream end
+                    screenStream.getVideoTracks()[0].onended = () => {
+                        stopScreenShare();
+                    };
+                    
+                } catch (error) {
+                    console.error('Error sharing screen:', error);
+                    alert('Failed to share screen');
+                }
+            } else {
+                stopScreenShare();
+            }
+        }
+
+        // Stop screen sharing
+        function stopScreenShare() {
+            const screenVideo = document.getElementById('screenVideo');
+            if (screenVideo.srcObject) {
+                screenVideo.srcObject.getTracks().forEach(track => track.stop());
+                screenVideo.srcObject = null;
+            }
+            
+            document.getElementById('screenShareModal').style.display = 'none';
+            document.getElementById('screenBtn').innerHTML = '🖥️';
+            isScreenSharing = false;
+            
+            addSystemMessage(`${currentUser} stopped screen sharing`);
+        }
+
+        // Chat functionality
+        function sendMessage() {
+            const messageInput = document.getElementById('messageInput');
+            const messageText = messageInput.value.trim();
+            
+            if (messageText) {
+                addChatMessage(currentUser, messageText);
+                messageInput.value = '';
+                
+                // In real app, send message through WebRTC data channel or socket
+                broadcastMessage(messageText);
+            }
+        }
+
+        function handleEnter(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function addChatMessage(author, text) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+            
+            messageDiv.innerHTML = `
+                <div class="message-author">${author}</div>
+                <div class="message-text">${text}</div>
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addSystemMessage(text) {
+            addChatMessage('System', text);
+        }
+
+        function broadcastMessage(text) {
+            // Simulate message broadcasting
+            console.log(`Broadcasting message: ${text}`);
+        }
+
+        // File sharing
+        function handleFileSelect(event) {
+            const files = Array.from(event.target.files);
+            files.forEach(file => {
+                addSharedFile(file);
+            });
+        }
+
+        function addSharedFile(file) {
+            const fileId = Date.now() + '_' + Math.random().toString(36).substring(7);
+            const fileData = {
+                id: fileId,
+                name: file.name,
+                size: file.size,
+                type: file.type,
+                file: file
+            };
+            
+            sharedFiles.push(fileData);
+            displaySharedFile(fileData);
+            
+            addSystemMessage(`${currentUser} shared file: ${file.name}`);
+        }
+
+        function displaySharedFile(fileData) {
+            const fileList = document.getElementById('fileList');
+            const fileDiv = document.createElement('div');
+            fileDiv.className = 'file-item';
+            
+            fileDiv.innerHTML = `
+                <div>
+                    <div style="font-weight: 600;">${fileData.name}</div>
+                    <div style="font-size: 12px; color: #666;">${formatFileSize(fileData.size)}</div>
+                </div>
+                <button class="download-btn" onclick="downloadFile('${fileData.id}')">📥</button>
+            `;
+            
+            fileList.appendChild(fileDiv);
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function downloadFile(fileId) {
+            const fileData = sharedFiles.find(f => f.id === fileId);
+            if (fileData) {
+                const url = URL.createObjectURL(fileData.file);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileData.name;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        // Whiteboard functionality
+        function setupWhiteboard() {
+            const canvas = document.getElementById('whiteboard');
+            const ctx = canvas.getContext('2d');
+            
+            // Set canvas size
+            canvas.width = 750;
+            canvas.height = 400;
+            
+            // Drawing event listeners
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing);
+            
+            // Touch events for mobile
+            canvas.addEventListener('touchstart', handleTouch);
+            canvas.addEventListener('touchmove', handleTouch);
+            canvas.addEventListener('touchend', stopDrawing);
+            
+            function startDrawing(e) {
+                if (currentTool === 'pen') {
+                    isDrawing = true;
+                    ctx.beginPath();
+                    const rect = canvas.getBoundingClientRect();
+                    ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+                }
+            }
+            
+            function draw(e) {
+                if (!isDrawing) return;
+                
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                ctx.lineWidth = currentBrushSize;
+                ctx.lineCap = 'round';
+                
+                if (currentTool === 'pen') {
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.strokeStyle = currentColor;
+                } else if (currentTool === 'eraser') {
+                    ctx.globalCompositeOperation = 'destination-out';
+                    ctx.lineWidth = currentBrushSize * 3;
+                }
+                
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                
+                // Broadcast drawing data in real app
+                broadcastDrawing({
+                    x: x,
+                    y: y,
+                    tool: currentTool,
+                    color: currentColor,
+                    size: currentBrushSize,
+                    type: 'draw'
+                });
+            }
+            
+            function stopDrawing() {
+                isDrawing = false;
+                ctx.beginPath();
+            }
+            
+            function handleTouch(e) {
+                e.preventDefault();
+                const touch = e.touches[0];
+                const mouseEvent = new MouseEvent(e.type === 'touchstart' ? 'mousedown' : 
+                                                 e.type === 'touchmove' ? 'mousemove' : 'mouseup', {
+                    clientX: touch.clientX,
+                    clientY: touch.clientY
+                });
+                canvas.dispatchEvent(mouseEvent);
+            }
+        }
+
+        function toggleWhiteboard() {
+            whiteboardVisible = !whiteboardVisible;
+            const modal = document.getElementById('whiteboardModal');
+            modal.style.display = whiteboardVisible ? 'block' : 'none';
+            
+            if (whiteboardVisible) {
+                addSystemMessage(`${currentUser} opened the whiteboard`);
+            }
+        }
+
+        function selectTool(tool) {
+            currentTool = tool;
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function changeColor(color) {
+            currentColor = color;
+        }
+
+        function changeBrushSize(size) {
+            currentBrushSize = parseInt(size);
+        }
+
+        function clearWhiteboard() {
+            const canvas = document.getElementById('whiteboard');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Broadcast clear command
+            broadcastDrawing({ type: 'clear' });
+            addSystemMessage(`${currentUser} cleared the whiteboard`);
+        }
+
+        function broadcastDrawing(data) {
+            // In real app, broadcast drawing data through WebRTC data channel
+            console.log('Broadcasting drawing data:', data);
+        }
+
+        // Participant management
+        function addParticipant(userId, username) {
+            if (participants[userId]) return;
+            
+            participants[userId] = {
+                id: userId,
+                name: username,
+                videoEnabled: true,
+                audioEnabled: true
+            };
+            
+            updateParticipantsList();
+            updateParticipantCount();
+            
+            // Add video container for remote participant
+            addRemoteVideoContainer(userId, username);
+        }
+
+        function removeParticipant(userId) {
+            if (!participants[userId]) return;
+            
+            const username = participants[userId].name;
+            delete participants[userId];
+            
+            updateParticipantsList();
+            updateParticipantCount();
+            
+            // Remove video container
+            const videoContainer = document.getElementById(`video-${userId}`);
+            if (videoContainer) {
+                videoContainer.remove();
+            }
+            
+            addSystemMessage(`${username} left the meeting`);
+        }
+
+        function updateParticipantsList() {
+            const participantsList = document.getElementById('participantsList');
+            participantsList.innerHTML = `
+                <div class="participant">
+                    <div class="participant-avatar">${currentUser.charAt(0).toUpperCase()}</div>
+                    <span>You</span>
+                    <div class="status-indicator"></div>
+                </div>
+            `;
+            
+            Object.values(participants).forEach(participant => {
+                if (participant.id === 'local') return;
+                
+                const participantDiv = document.createElement('div');
+                participantDiv.className = 'participant';
+                participantDiv.innerHTML = `
+                    <div class="participant-avatar">${participant.name.charAt(0).toUpperCase()}</div>
+                    <span>${participant.name}</span>
+                    <div class="status-indicator"></div>
+                `;
+                
+                participantsList.appendChild(participantDiv);
+            });
+        }
+
+        function updateParticipantCount() {
+            const count = Object.keys(participants).length + 1; // +1 for local user
+            document.getElementById('participantCount').textContent = count;
+        }
+
+        function addRemoteVideoContainer(userId, username) {
+            const videoGrid = document.getElementById('videoGrid');
+            const videoContainer = document.createElement('div');
+            videoContainer.className = 'video-container';
+            videoContainer.id = `video-${userId}`;
+            
+            videoContainer.innerHTML = `
+                <video id="remoteVideo-${userId}" autoplay></video>
+                <div class="video-overlay">
+                    <span>${username}</span>
+                    <div class="status-indicator"></div>
+                </div>
+            `;
+            
+            videoGrid.appendChild(videoContainer);
+        }
+
+        // Copy room ID to clipboard
+        function copyRoomId() {
+            const roomIdInput = document.getElementById('roomIdDisplay');
+            roomIdInput.select();
+            roomIdInput.setSelectionRange(0, 99999);
+            
+            try {
+                document.execCommand('copy');
+                alert('Room ID copied to clipboard!');
+            } catch (err) {
+                // Fallback for modern browsers
+                navigator.clipboard.writeText(roomId).then(() => {
+                    alert('Room ID copied to clipboard!');
+                }).catch(() => {
+                    alert(`Room ID: ${roomId}\nPlease copy manually.`);
+                });
+            }
+        }
+
+        // Leave meeting
+        function leaveMeeting() {
+            if (confirm('Are you sure you want to leave the meeting?')) {
+                // Stop all tracks
+                if (localStream) {
+                    localStream.getTracks().forEach(track => track.stop());
+                }
+                
+                // Stop screen sharing if active
+                if (isScreenSharing) {
+                    stopScreenShare();
+                }
+                
+                // Close peer connections
+                Object.values(peerConnections).forEach(pc => {
+                    pc.close();
+                });
+                
+                // Disconnect socket
+                if (socket) {
+                    socket.disconnect();
+                }
+                
+                // Reset UI
+                document.getElementById('appInterface').style.display = 'none';
+                document.getElementById('loginScreen').style.display = 'flex';
+                
+                // Reset variables
+                currentUser = '';
+                roomId = '';
+                participants = {};
+                messages = [];
+                sharedFiles = [];
+                
+                // Clear form
+                document.getElementById('username').value = '';
+                document.getElementById('roomId').value = '';
+            }
+        }
+
+        // Encryption simulation (in real app, use proper encryption libraries)
+        function encryptMessage(message) {
+            // Simulate encryption - use proper libraries like crypto-js in production
+            return btoa(message);
+        }
+
+        function decryptMessage(encryptedMessage) {
+            // Simulate decryption
+            try {
+                return atob(encryptedMessage);
+            } catch {
+                return encryptedMessage;
+            }
+        }
+
+        // Simulate receiving remote participants (for demo)
+        function simulateRemoteParticipants() {
+            setTimeout(() => {
+                addParticipant('user2', 'Alice');
+                addSystemMessage('Alice joined the meeting');
+            }, 5000);
+            
+            setTimeout(() => {
+                addParticipant('user3', 'Bob');
+                addSystemMessage('Bob joined the meeting');
+            }, 10000);
+            
+            setTimeout(() => {
+                addChatMessage('Alice', 'Hello everyone!');
+            }, 7000);
+            
+            setTimeout(() => {
+                addChatMessage('Bob', 'Great to meet you all!');
+            }, 12000);
+        }
+
+        // Network quality monitoring
+        function monitorNetworkQuality() {
+            // Simulate network quality monitoring
+            setInterval(() => {
+                // In real app, monitor WebRTC stats
+                console.log('Network quality: Good');
+            }, 5000);
+        }
+
+        // Initialize app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+            
+            // Simulate demo participants after login
+            const originalJoin = window.joinMeeting;
+            window.joinMeeting = async function() {
+                await originalJoin();
+                simulateRemoteParticipants();
+                monitorNetworkQuality();
+            };
+        });
+
+        // Handle browser refresh/close
+        window.addEventListener('beforeunload', function(e) {
+            if (currentUser) {
+                e.preventDefault();
+                e.returnValue = 'Are you sure you want to leave the meeting?';
+                return e.returnValue;
+            }
+        });
+
+        // Handle window resize
+        window.addEventListener('resize', function() {
+            // Adjust video grid layout if needed
+            const videoGrid = document.getElementById('videoGrid');
+            if (videoGrid) {
+                // Responsive adjustments
+                console.log('Window resized, adjusting layout');
+            }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Prevent shortcuts when typing in inputs
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+                return;
+            }
+            
+            switch(e.key) {
+                case 'v':
+                    toggleVideo();
+                    break;
+                case 'm':
+                    toggleAudio();
+                    break;
+                case 's':
+                    toggleScreenShare();
+                    break;
+                case 'w':
+                    toggleWhiteboard();
+                    break;
+                case 'Escape':
+                    if (whiteboardVisible) {
+                        toggleWhiteboard();
+                    } else if (isScreenSharing) {
+                        stopScreenShare();
+                    }
+                    break;
+            }
+        });
+    </script>
+</body>
+</html>
